@@ -1,10 +1,10 @@
 
 from typing import Any, cast
-from src.geneweaver.scoring import _hamming_distance_with_limit
+from geneweaver.scoring import _hamming_distance_with_limit
 
 import pytest
 
-from src.geneweaver.scoring import (
+from geneweaver.scoring import (
     hamming_distance,
     find_approximate_matches,
     rank_crispr_candidates,

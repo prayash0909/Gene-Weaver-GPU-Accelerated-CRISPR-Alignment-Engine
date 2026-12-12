@@ -1,6 +1,6 @@
 import pytest
 
-from src.geneweaver.pam import find_adjacent_pams
+from geneweaver.pam import find_adjacent_pams
 
 
 def test_detects_forward_ngg_pam():

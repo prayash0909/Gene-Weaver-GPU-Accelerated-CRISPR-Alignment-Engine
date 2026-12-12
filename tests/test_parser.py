@@ -1,6 +1,6 @@
 import pytest
 
-from src.geneweaver.parser import parse_fasta
+from geneweaver.parser import parse_fasta
 
 
 def test_parse_multiple_fasta_records(tmp_path):
@@ -60,7 +60,7 @@ def test_duplicate_record_ids_are_rejected(tmp_path):
     with pytest.raises(ValueError, match="Duplicate FASTA record ID"):
         parse_fasta(fasta_file)
 
-from src.geneweaver.parser import chunk_sequence
+from geneweaver.parser import chunk_sequence
 
 
 def test_sequence_is_split_into_chunks():

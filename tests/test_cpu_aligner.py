@@ -1,6 +1,6 @@
 import pytest
 
-from src.geneweaver.cpu_aligner import find_exact_matches
+from geneweaver.cpu_aligner import find_exact_matches
 
 
 def test_single_exact_match():
