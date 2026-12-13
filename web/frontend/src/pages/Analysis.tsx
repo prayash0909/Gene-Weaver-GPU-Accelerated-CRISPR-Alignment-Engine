@@ -9,9 +9,37 @@ function Analysis() {
   const [error, setError] = useState("");
   const [results, setResults] = useState<any>(null);
 
+  function getErrorMessage(detail: any): string {
+    if (typeof detail === "string") {
+      return detail;
+    }
+
+    if (Array.isArray(detail)) {
+      return detail.map((item) => item.msg || JSON.stringify(item)).join(", ");
+    }
+
+    if (detail && typeof detail === "object") {
+      return detail.msg || detail.message || JSON.stringify(detail);
+    }
+
+    return "Analysis failed. Please try again.";
+  }
+
   async function handleAnalyze() {
+    const sequence = targetSequence.replace(/\s/g, "").toUpperCase();
+
     if (!fastaFile) {
       setError("Please upload a FASTA file first.");
+      return;
+    }
+
+    if (!sequence) {
+      setError("Please enter a target DNA sequence.");
+      return;
+    }
+
+    if (!/^[ACGTRYSWKMBDHVN]+$/.test(sequence)) {
+      setError("Invalid DNA sequence. Use valid IUPAC DNA characters.");
       return;
     }
 
@@ -20,7 +48,7 @@ function Analysis() {
     setResults(null);
 
     const formData = new FormData();
-    formData.append("target_sequence", targetSequence);
+    formData.append("target_sequence", sequence);
     formData.append("max_mismatches", String(maxMismatches));
     formData.append("use_gpu", String(useGpu));
     formData.append("fasta_file", fastaFile);
@@ -30,13 +58,19 @@ function Analysis() {
         method: "POST",
         body: formData,
       });
+
       const data = await response.json();
 
-      if (!response.ok) throw new Error(data.detail || "Analysis failed.");
+      if (!response.ok) {
+        throw new Error(getErrorMessage(data.detail));
+      }
+
       setResults(data);
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : "Could not connect to API.",
+        err instanceof Error
+          ? err.message
+          : "Could not connect to API. Please check your backend.",
       );
     } finally {
       setLoading(false);
@@ -57,31 +91,41 @@ function Analysis() {
         <label className="field-label" htmlFor="fasta">
           Genome FASTA file
         </label>
+
         <label className="upload-box" htmlFor="fasta">
           <span className="upload-icon">↑</span>
           <strong>{fastaFile ? fastaFile.name : "Choose a FASTA file"}</strong>
           <span>
             {fastaFile ? "File selected" : "Supported: .fasta, .fa, .fna"}
           </span>
+
           <input
             id="fasta"
             type="file"
             accept=".fasta,.fa,.fna"
-            onChange={(event) => setFastaFile(event.target.files?.[0] ?? null)}
+            onChange={(event) => {
+              setFastaFile(event.target.files?.[0] ?? null);
+              setError("");
+            }}
           />
         </label>
 
         <label className="field-label" htmlFor="target">
           Target DNA sequence
         </label>
+
         <textarea
           id="target"
           className="sequence-input"
           value={targetSequence}
-          onChange={(event) => setTargetSequence(event.target.value)}
+          onChange={(event) => {
+            setTargetSequence(event.target.value);
+            setError("");
+          }}
           placeholder="Enter DNA sequence (ACGT...)"
           rows={3}
         />
+
         <p className="field-hint">
           Enter the target sequence without the PAM region.
         </p>
@@ -91,6 +135,7 @@ function Analysis() {
             <label className="field-label" htmlFor="mismatches">
               Maximum mismatches
             </label>
+
             <select
               id="mismatches"
               value={maxMismatches}
@@ -153,10 +198,12 @@ function Analysis() {
                 <span>Genome records</span>
                 <strong>{results.genome_records}</strong>
               </div>
+
               <div className="metric-card">
                 <span>Total bases</span>
                 <strong>{results.total_bases.toLocaleString()}</strong>
               </div>
+
               <div className="metric-card">
                 <span>Candidates found</span>
                 <strong>{results.candidates_found}</strong>
@@ -189,8 +236,11 @@ function Analysis() {
                         {candidate.pam_found ? "PAM detected" : "No PAM"}
                       </span>
                     </div>
+
                     <p className="candidate-record">{candidate.record_id}</p>
+
                     <code>{candidate.matched_sequence}</code>
+
                     <div className="candidate-details">
                       <span>Position: {candidate.position}</span>
                       <span>Mismatches: {candidate.mismatches}</span>
