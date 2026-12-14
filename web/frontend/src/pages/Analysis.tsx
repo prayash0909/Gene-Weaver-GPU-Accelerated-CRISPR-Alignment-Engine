@@ -53,6 +53,104 @@ function Analysis() {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(updatedHistory));
   }
 
+  function csvValue(value: unknown): string {
+    const text = value === null || value === undefined ? "" : String(value);
+    return `"${text.replace(/"/g, '""')}"`;
+  }
+
+  function handleExportCsv() {
+    if (!results) return;
+
+    const candidates = Array.isArray(results.candidates)
+      ? results.candidates
+      : [];
+
+    const headers = [
+      "Analysis Date",
+      "FASTA File",
+      "Target Sequence",
+      "Max Mismatches",
+      "Genome Records",
+      "Total Bases",
+      "Candidates Found",
+      "Requested Backend",
+      "Actual Backend",
+      "Fallback Reason",
+      "Candidate Rank",
+      "Record ID",
+      "Matched Sequence",
+      "Position",
+      "Mismatches",
+      "PAM Found",
+      "Strand",
+    ];
+
+    const analysisDate = new Date().toISOString();
+
+    const candidateRows =
+      candidates.length > 0
+        ? candidates.map((candidate: any) => [
+            analysisDate,
+            fastaFile?.name || "Unknown file",
+            targetSequence.replace(/\s/g, "").toUpperCase(),
+            maxMismatches,
+            results.genome_records,
+            results.total_bases,
+            results.candidates_found,
+            results.requested_backend,
+            results.actual_backend,
+            results.fallback_reason,
+            candidate.rank,
+            candidate.record_id,
+            candidate.matched_sequence,
+            candidate.position,
+            candidate.mismatches,
+            candidate.pam_found ? "Yes" : "No",
+            candidate.pams?.[0]?.strand ?? "N/A",
+          ])
+        : [
+            [
+              analysisDate,
+              fastaFile?.name || "Unknown file",
+              targetSequence.replace(/\s/g, "").toUpperCase(),
+              maxMismatches,
+              results.genome_records,
+              results.total_bases,
+              results.candidates_found,
+              results.requested_backend,
+              results.actual_backend,
+              results.fallback_reason,
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+              "",
+            ],
+          ];
+
+    const csvContent = [headers, ...candidateRows]
+      .map((row) => row.map(csvValue).join(","))
+      .join("\r\n");
+
+    const blob = new Blob(["\uFEFF", csvContent], {
+      type: "text/csv;charset=utf-8;",
+    });
+
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `geneweaver_report_${Date.now()}.csv`;
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   async function handleAnalyze() {
     const sequence = targetSequence.replace(/\s/g, "").toUpperCase();
 
@@ -254,6 +352,14 @@ function Analysis() {
             {results.fallback_reason && (
               <p className="field-hint">{results.fallback_reason}</p>
             )}
+
+            <button
+              type="button"
+              className="analyze-button"
+              onClick={handleExportCsv}
+            >
+              Download CSV Report ↓
+            </button>
 
             <h4 className="candidate-heading">Ranked candidates</h4>
 
