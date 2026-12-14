@@ -1,5 +1,7 @@
 import { useState } from "react";
 
+const HISTORY_KEY = "geneweaver_analysis_history";
+
 function Analysis() {
   const [targetSequence, setTargetSequence] = useState("ATGCGTACGTAGCTAGCTAG");
   const [maxMismatches, setMaxMismatches] = useState(2);
@@ -10,9 +12,7 @@ function Analysis() {
   const [results, setResults] = useState<any>(null);
 
   function getErrorMessage(detail: any): string {
-    if (typeof detail === "string") {
-      return detail;
-    }
+    if (typeof detail === "string") return detail;
 
     if (Array.isArray(detail)) {
       return detail.map((item) => item.msg || JSON.stringify(item)).join(", ");
@@ -23,6 +23,34 @@ function Analysis() {
     }
 
     return "Analysis failed. Please try again.";
+  }
+
+  function saveAnalysisToHistory(data: any, sequence: string) {
+    const previousHistory = JSON.parse(
+      localStorage.getItem(HISTORY_KEY) || "[]",
+    );
+
+    const historyEntry = {
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      fileName: fastaFile?.name || "Unknown file",
+      targetSequence: sequence,
+      maxMismatches,
+      genome_records: data.genome_records,
+      total_bases: data.total_bases,
+      candidates_found: data.candidates_found,
+      requested_backend: data.requested_backend,
+      actual_backend: data.actual_backend,
+      fallback_reason: data.fallback_reason,
+      candidates: data.candidates,
+    };
+
+    const updatedHistory = [
+      historyEntry,
+      ...(Array.isArray(previousHistory) ? previousHistory : []),
+    ];
+
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(updatedHistory));
   }
 
   async function handleAnalyze() {
@@ -66,6 +94,14 @@ function Analysis() {
       }
 
       setResults(data);
+
+      try {
+        saveAnalysisToHistory(data, sequence);
+      } catch {
+        setError(
+          "Analysis completed, but history could not be saved in this browser.",
+        );
+      }
     } catch (err) {
       setError(
         err instanceof Error
@@ -238,7 +274,6 @@ function Analysis() {
                     </div>
 
                     <p className="candidate-record">{candidate.record_id}</p>
-
                     <code>{candidate.matched_sequence}</code>
 
                     <div className="candidate-details">
