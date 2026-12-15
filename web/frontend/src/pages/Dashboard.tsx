@@ -4,46 +4,198 @@ function Dashboard() {
   const navigate = useNavigate();
 
   return (
-    <>
+    <div className="dashboard-page">
       <section className="welcome">
-        <p className="eyebrow">GENOMICS ANALYSIS PLATFORM</p>
-        <h2>Explore your genome with precision.</h2>
-        <p>
-          Analyze DNA sequences, identify CRISPR target sites and rank potential
-          candidates using the GeneWeaver engine.
-        </p>
-      </section>
+        <div className="hero-copy">
+          <div className="eyebrow">
+            <span className="hero-live-dot" />
+            GENOMICS ANALYSIS PLATFORM
+          </div>
 
-      <section className="dashboard-overview">
-        <div className="panel overview-card">
-          <span className="overview-icon">⌬</span>
-          <p>Analysis Engine</p>
-          <h3>CRISPR Alignment</h3>
-          <small>DNA sequence matching and ranking</small>
-        </div>
+          <h2>
+            Decode sequences.
+            <br />
+            <span>Discover precision.</span>
+          </h2>
 
-        <div className="panel overview-card">
-          <span className="overview-icon">◎</span>
-          <p>Sequence Support</p>
-          <h3>15 IUPAC Bases</h3>
-          <small>Standard and ambiguous DNA symbols</small>
-        </div>
-
-        <div className="panel overview-card">
-          <span className="overview-icon">↗</span>
-          <p>Processing</p>
-          <h3>CPU + CUDA</h3>
-          <small>Automatic CPU fallback when CUDA is unavailable</small>
-        </div>
-      </section>
-
-      <section className="panel quick-analysis">
-        <div>
-          <p className="eyebrow">GET STARTED</p>
-          <h3>Ready to analyze a genome?</h3>
           <p>
-            Upload a FASTA file, configure your target sequence and discover
-            ranked CRISPR candidates.
+            An advanced CRISPR alignment engine designed to analyze DNA
+            sequences, identify target sites and rank potential candidates.
+          </p>
+
+          <div className="hero-actions">
+            <button
+              className="analyze-button"
+              onClick={() => navigate("/analysis")}
+            >
+              Start New Analysis <span>↗</span>
+            </button>
+            <button
+              className="secondary-button"
+              onClick={() => navigate("/documentation")}
+            >
+              Explore Documentation
+            </button>
+          </div>
+
+          <div className="hero-footnote">
+            <span>01 / 04</span>
+            <span className="hero-footnote-line" />
+            <span>PRECISION GENOMICS WORKSPACE</span>
+          </div>
+        </div>
+
+        <div className="hero-visual">
+          <div className="visual-topline">
+            <span>MOLECULAR STRUCTURE</span>
+            <span>GW-01</span>
+          </div>
+
+          <div className="dna-scene">
+            <div className="dna-glow" />
+
+            <div className="dna-helix">
+              {Array.from({ length: 13 }, (_, index) => (
+                <div className="dna-pair" key={index}>
+                  <span className="dna-node dna-node-left" />
+                  <span className="dna-rung" />
+                  <span className="dna-node dna-node-right" />
+                </div>
+              ))}
+            </div>
+
+            <div className="dna-label dna-label-top">
+              <span>5′</span>
+              <span>DNA STRAND</span>
+            </div>
+
+            <div className="dna-label dna-label-bottom">
+              <span>3′</span>
+              <span>BASE PAIR STRUCTURE</span>
+            </div>
+          </div>
+
+          <div className="visual-legend">
+            <span>
+              <i className="legend-cyan" /> NUCLEOTIDE A / T
+            </span>
+            <span>
+              <i className="legend-blue" /> NUCLEOTIDE G / C
+            </span>
+          </div>
+        </div>
+      </section>
+
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">ENGINE OVERVIEW</p>
+            <h3>Built for genomic precision.</h3>
+          </div>
+          <span className="section-index">01 — CAPABILITIES</span>
+        </div>
+
+        <div className="metrics-grid">
+          <article className="metric-card">
+            <div className="metric-top">
+              <span className="metric-symbol">01</span>
+              <span className="metric-tag">DNA</span>
+            </div>
+            <h4>15</h4>
+            <p>IUPAC symbols supported</p>
+            <div className="metric-bottom">STANDARD + AMBIGUOUS BASES</div>
+          </article>
+
+          <article className="metric-card">
+            <div className="metric-top">
+              <span className="metric-symbol">02</span>
+              <span className="metric-tag">PAM</span>
+            </div>
+            <h4>NGG / CCN</h4>
+            <p>SpCas9 PAM recognition</p>
+            <div className="metric-bottom">TARGET SITE IDENTIFICATION</div>
+          </article>
+
+          <article className="metric-card">
+            <div className="metric-top">
+              <span className="metric-symbol">03</span>
+              <span className="metric-tag">MATCH</span>
+            </div>
+            <h4>Exact + Approx.</h4>
+            <p>Sequence matching modes</p>
+            <div className="metric-bottom">MISMATCH-AWARE SEARCH</div>
+          </article>
+
+          <article className="metric-card">
+            <div className="metric-top">
+              <span className="metric-symbol">04</span>
+              <span className="metric-tag">COMPUTE</span>
+            </div>
+            <h4>CPU + CUDA</h4>
+            <p>Accelerated processing support</p>
+            <div className="metric-bottom">NUMBA + DASK + OPTIONAL CUDA</div>
+          </article>
+        </div>
+      </section>
+
+      <section className="section-block">
+        <div className="section-heading">
+          <div>
+            <p className="eyebrow">YOUR WORKSPACE</p>
+            <h3>Explore GeneWeaver.</h3>
+          </div>
+          <span className="section-index">02 — WORKFLOW</span>
+        </div>
+
+        <div className="workflow-grid">
+          <article className="workflow-card">
+            <div className="workflow-icon">↗</div>
+            <span className="workflow-number">01</span>
+            <h4>Sequence Analysis</h4>
+            <p>
+              Submit FASTA sequences, configure matching parameters and identify
+              potential CRISPR target sites.
+            </p>
+            <button onClick={() => navigate("/analysis")}>
+              Open Analysis <span>→</span>
+            </button>
+          </article>
+
+          <article className="workflow-card">
+            <div className="workflow-icon">⌁</div>
+            <span className="workflow-number">02</span>
+            <h4>Candidate History</h4>
+            <p>
+              Review previously saved analysis results and revisit your
+              candidate findings.
+            </p>
+            <button onClick={() => navigate("/history")}>
+              View History <span>→</span>
+            </button>
+          </article>
+
+          <article className="workflow-card">
+            <div className="workflow-icon">⌘</div>
+            <span className="workflow-number">03</span>
+            <h4>Technical Documentation</h4>
+            <p>
+              Understand the engine, supported features and how to work with the
+              GeneWeaver platform.
+            </p>
+            <button onClick={() => navigate("/documentation")}>
+              Read Documentation <span>→</span>
+            </button>
+          </article>
+        </div>
+      </section>
+
+      <section className="closing-banner">
+        <div>
+          <p className="eyebrow">READY TO BEGIN?</p>
+          <h3>Your next discovery starts with a sequence.</h3>
+          <p>
+            Bring your DNA data into GeneWeaver and explore potential CRISPR
+            alignment candidates.
           </p>
         </div>
 
@@ -51,42 +203,10 @@ function Dashboard() {
           className="analyze-button"
           onClick={() => navigate("/analysis")}
         >
-          Start New Analysis →
+          Launch Workspace <span>↗</span>
         </button>
       </section>
-
-      <section className="panel platform-info">
-        <div className="panel-heading">
-          <div>
-            <p className="eyebrow">PLATFORM OVERVIEW</p>
-            <h3>GeneWeaver capabilities</h3>
-          </div>
-          <span className="step-label">ENGINE v1.0.0</span>
-        </div>
-
-        <div className="capability-grid">
-          <article>
-            <h4>Sequence Alignment</h4>
-            <p>Find exact and approximate DNA sequence matches.</p>
-          </article>
-
-          <article>
-            <h4>PAM Detection</h4>
-            <p>Identify SpCas9 NGG and CCN PAM sequences.</p>
-          </article>
-
-          <article>
-            <h4>Candidate Ranking</h4>
-            <p>Rank candidates using PAM detection and mismatch count.</p>
-          </article>
-
-          <article>
-            <h4>Accelerated Processing</h4>
-            <p>Use Numba CPU acceleration, Dask and optional CUDA support.</p>
-          </article>
-        </div>
-      </section>
-    </>
+    </div>
   );
 }
 

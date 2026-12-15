@@ -6,36 +6,42 @@ import {
   useLocation,
   Navigate,
 } from "react-router-dom";
+
 import Dashboard from "./pages/Dashboard";
 import Analysis from "./pages/Analysis";
 import History from "./pages/History";
 import Documentation from "./pages/Documentation";
 import "./App.css";
 
+const navigation = [
+  { name: "Overview", path: "/", number: "01" },
+  { name: "New Analysis", path: "/analysis", number: "02" },
+  { name: "Analysis History", path: "/history", number: "03" },
+  { name: "Documentation", path: "/documentation", number: "04" },
+];
+
 function AppLayout() {
   const location = useLocation();
 
-  const navigation = [
-    { name: "Dashboard", path: "/", icon: "▦" },
-    { name: "New Analysis", path: "/analysis", icon: "＋" },
-    { name: "Analysis History", path: "/history", icon: "◷" },
-    { name: "Documentation", path: "/documentation", icon: "▤" },
-  ];
-
   const activePage =
     navigation.find((item) => item.path === location.pathname)?.name ??
-    "Dashboard";
+    "Overview";
 
   return (
     <div className="dashboard-layout">
       <aside className="sidebar">
         <div className="sidebar-brand">
-          <div className="brand-icon">G</div>
-          <div>
+          <div className="brand-icon">
+            <span>G</span>
+            <i />
+          </div>
+          <div className="brand-copy">
             <h1>GeneWeaver</h1>
-            <p>GENOMICS PLATFORM</p>
+            <p>CRISPR RESEARCH PLATFORM</p>
           </div>
         </div>
+
+        <div className="sidebar-divider" />
 
         <div className="sidebar-section-label">WORKSPACE</div>
 
@@ -49,47 +55,63 @@ function AppLayout() {
                 `nav-item ${isActive ? "active" : ""}`
               }
             >
-              <span className="nav-icon">{item.icon}</span>
-              {item.name}
+              <span className="nav-number">{item.number}</span>
+              <span>{item.name}</span>
+              <span className="nav-arrow">↗</span>
             </NavLink>
           ))}
         </nav>
 
         <div className="sidebar-bottom">
-          <div className="system-card">
-            <span className="status-dot" />
-            <div>
-              <strong>System operational</strong>
-              <small>GeneWeaver API</small>
+          <div className="sidebar-engine">
+            <div className="engine-indicator">
+              <span className="status-dot" />
+              <span>ENGINE STATUS</span>
             </div>
+            <strong>System operational</strong>
+            <small>GeneWeaver API</small>
           </div>
-          <p>GENEWEAVER v1.0.0</p>
+
+          <div className="sidebar-version">
+            <span>GENEWEAVER</span>
+            <span>VERSION 1.0.0</span>
+          </div>
         </div>
       </aside>
 
       <main className="main-content">
         <header className="topbar">
-          <div>
-            <span className="breadcrumb">Workspace / </span>
+          <div className="breadcrumb">
+            <span>WORKSPACE</span>
+            <span className="breadcrumb-slash">/</span>
             <strong>{activePage}</strong>
           </div>
-          <div className="status">
-            <span className="status-dot" />
-            API Connected
+
+          <div className="topbar-right">
+            <div className="status">
+              <span className="status-dot" />
+              API Connected
+            </div>
+            <span className="topbar-version">GW / 01</span>
           </div>
         </header>
 
-        <Routes>
-          <Route path="/" element={<Dashboard />} />
-          <Route path="/analysis" element={<Analysis />} />
-          <Route path="/history" element={<History />} />
-          <Route path="/documentation" element={<Documentation />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
+        <div className="page-content">
+          <Routes>
+            <Route path="/" element={<Dashboard />} />
+            <Route path="/analysis" element={<Analysis />} />
+            <Route path="/history" element={<History />} />
+            <Route path="/documentation" element={<Documentation />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </div>
 
-        <footer>
-          <span>GeneWeaver · CRISPR Alignment Engine</span>
-          <span>Python · FastAPI · React</span>
+        <footer className="app-footer">
+          <span>
+            GeneWeaver <span className="footer-dot">•</span> CRISPR Alignment
+            Engine
+          </span>
+          <span>BUILT FOR GENOMIC PRECISION</span>
         </footer>
       </main>
     </div>
