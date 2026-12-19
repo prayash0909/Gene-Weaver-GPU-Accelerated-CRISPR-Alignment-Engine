@@ -16,7 +16,7 @@ The project combines optimized CPU processing, optional NVIDIA CUDA acceleration
 - Perform exact and approximate DNA sequence matching.
 - Detect mismatches using Hamming Distance.
 - Identify SpCas9 PAM patterns.
-- Improve performance using Numba optimization.
+- Improve CPU performance using Numba optimization.
 - Support parallel genome scanning using Dask.
 - Provide optional NVIDIA CUDA-based alignment.
 - Rank potential candidates based on mismatches and PAM presence.
@@ -48,6 +48,7 @@ The project combines optimized CPU processing, optional NVIDIA CUDA acceleration
 - **Analysis History:** Saves successful analysis records in browser localStorage.
 - **History Management:** Supports individual record deletion and clearing all history.
 - **CSV Export:** Downloads analysis summaries and candidate details as CSV reports.
+- **Documentation Page:** Provides information about the application and its features.
 
 ## How GeneWeaver Works
 
@@ -84,28 +85,41 @@ The project combines optimized CPU processing, optional NVIDIA CUDA acceleration
 GeneWeaver/
 │
 ├── benchmarks/
+│   ├── benchmark_approximate_matching.py
 │   ├── benchmark_cpu_aligner.py
 │   ├── benchmark_gpu_aligner.py
-│   ├── benchmark_approximate_matching.py
+│   ├── benchmark_memory.py
 │   ├── benchmark_parallel_scheduler.py
 │   └── benchmark_pipeline.py
 │
 ├── data/
-│   ├── input/
 │   └── samples/
 │       └── sample_genome.fasta
 │
+├── docs/
+│   ├── api.md
+│   └── performance_report.md
+│
 ├── src/
 │   └── geneweaver/
-│       ├── parser.py
+│       ├── __init__.py
 │       ├── cpu_aligner.py
 │       ├── gpu_aligner.py
 │       ├── pam.py
-│       ├── scoring.py
+│       ├── parser.py
+│       ├── pipeline.py
 │       ├── scheduler.py
-│       └── pipeline.py
+│       └── scoring.py
 │
 ├── tests/
+│   ├── test_api.py
+│   ├── test_cpu_aligner.py
+│   ├── test_gpu_aligner.py
+│   ├── test_pam.py
+│   ├── test_parser.py
+│   ├── test_pipeline.py
+│   ├── test_scheduler.py
+│   └── test_scoring.py
 │
 ├── web/
 │   ├── backend/
@@ -115,12 +129,15 @@ GeneWeaver/
 │       ├── src/
 │       │   ├── pages/
 │       │   │   ├── Analysis.tsx
-│       │   │   ├── History.tsx
-│       │   │   └── ...
+│       │   │   ├── Dashboard.tsx
+│       │   │   ├── Documentation.tsx
+│       │   │   └── History.tsx
 │       │   ├── App.tsx
-│       │   └── ...
-│       ├── package.json
-│       └── index.html
+│       │   ├── App.css
+│       │   ├── index.css
+│       │   └── main.tsx
+│       ├── index.html
+│       └── package.json
 │
 ├── run_pipeline.py
 ├── requirements.txt
@@ -183,7 +200,7 @@ Backend URL:
 
 `http://127.0.0.1:8000`
 
-API documentation:
+Interactive API documentation:
 
 `http://127.0.0.1:8000/docs`
 
@@ -204,7 +221,9 @@ Frontend URL:
 
 `http://localhost:5173`
 
-### Main API Endpoints
+## API Documentation
+
+The FastAPI backend provides the following endpoints:
 
 | Method | Endpoint       | Purpose                  |
 | ------ | -------------- | ------------------------ |
@@ -212,7 +231,16 @@ Frontend URL:
 | GET    | `/health`      | Backend health check     |
 | POST   | `/api/analyze` | Run genome analysis      |
 
-The analysis endpoint accepts a FASTA file, target DNA sequence, maximum mismatches, and GPU preference.
+The analysis endpoint accepts multipart form data containing:
+
+- `target_sequence`: Target DNA sequence.
+- `fasta_file`: Uploaded genome FASTA file.
+- `max_mismatches`: Maximum allowed mismatches (0–10, default 2).
+- `use_gpu`: GPU processing preference (default false).
+
+Accepted FASTA extensions are `.fasta`, `.fa`, and `.fna`. The maximum upload size is 10 MB.
+
+For complete request details, examples, and error responses, see [API Documentation](docs/api.md).
 
 ## Running the Python Pipeline
 
@@ -268,19 +296,31 @@ The downloaded report contains:
 
 CSV reports can be opened using spreadsheet applications such as Microsoft Excel.
 
-## Benchmark Results
+## Performance Benchmarks
 
-The project was evaluated using a local synthetic DNA dataset.
+GeneWeaver was evaluated using local synthetic DNA datasets. The following results were measured during Day 18 performance testing.
 
-| Metric              |  Result |
-| ------------------- | ------: |
-| Genome Records      |       8 |
-| Total DNA Bases     | 160,368 |
-| Benchmark Runs      |       7 |
-| Candidates Detected |      16 |
-| Result Verification |  Passed |
+| Benchmark                   | Dataset / Measurement      |                             Result |
+| --------------------------- | -------------------------- | ---------------------------------: |
+| CPU exact alignment         | 2 million bases            |           236,554,816 bases/second |
+| Approximate matching        | 250,000 bases              |                      3.38x speedup |
+| Dask parallel scheduler     | 2 million bases, 8 records |                      0.77x speedup |
+| Python vs Numba CPU scoring | 8 records, 160,320 bases   |                      7.53x speedup |
+| End-to-end pipeline         | 8 records, 160,368 bases   |            0.009752 seconds median |
+| Memory benchmark            | 4 million bases, 8 records | 9.23 MB peak Python-tracked memory |
 
-The benchmark uses repeated executions and reports the median execution time. Actual performance may vary depending on hardware and system load.
+### Additional Benchmark Details
+
+- **Exact matching:** Median execution time of 0.008455 seconds.
+- **Approximate matching:** Optimized execution took 0.165769 seconds compared with 0.559967 seconds for the baseline.
+- **Dask scheduler:** Sequential execution took 0.015519 seconds, while parallel execution took 0.020116 seconds. Scheduling overhead made Dask slower for this particular workload.
+- **Numba CPU scoring:** Execution took 0.012290 seconds compared with 0.092516 seconds for the Python scoring implementation.
+- **Pipeline:** Seven benchmark runs produced a median execution time of 0.009752 seconds and detected 16 candidates.
+- **Memory:** The 4-million-base test had a peak Python-tracked memory allocation of 9.23 MB.
+
+These measurements represent specific local test workloads, not guaranteed performance for all genome sizes or hardware configurations. The memory benchmark uses Python allocation tracking and does not represent total process memory usage.
+
+For methodology and detailed measurements, see [Performance Report](docs/performance_report.md).
 
 ## Testing and Validation
 
@@ -293,9 +333,10 @@ GeneWeaver uses Pytest to validate its major components, including:
 - Candidate scoring and ranking.
 - Parallel genome scanning.
 - End-to-end pipeline execution.
+- API endpoints and error handling.
 - CPU fallback behavior.
 
-**Latest verified test result: 100 tests passed.**
+**Latest verified test result: 109 tests passed.**
 
 Run the test suite using:
 
@@ -310,7 +351,7 @@ cd web/frontend
 npm run build
 ```
 
-The latest verified frontend production build completed successfully.
+The frontend production build was previously verified successfully.
 
 ## Hardware and CUDA Support
 
@@ -319,6 +360,8 @@ GeneWeaver includes an optional NVIDIA CUDA-based alignment implementation using
 Local development and testing were performed on a system with Intel Iris Xe Graphics. Since an NVIDIA CUDA-compatible GPU was unavailable, actual CUDA execution could not be validated locally.
 
 The CPU implementation and fallback functionality were used for local execution and testing.
+
+The Python-versus-Numba benchmark measures CPU scoring performance, not actual GPU acceleration.
 
 ## Current Project Status
 
@@ -334,9 +377,9 @@ The project includes:
 - React and TypeScript web interface.
 - Browser-based analysis history.
 - CSV report export.
+- API documentation.
+- Performance and memory benchmarks.
 - Automated backend testing.
-
-Further improvements can include validation on NVIDIA GPU hardware, larger real-world genome datasets, and additional performance optimization.
 
 ## Future Scope
 
