@@ -5,17 +5,17 @@ from numba import cuda, njit
 from .parser import VALID_DNA_BASES
 from .pam import find_adjacent_pams
 
+
 BASE_TO_INT = {
     base: index
     for index, base in enumerate("ABCDGHKMNRSTVWY")
 }
 
+MAX_SHARED_TARGET_LENGTH = 256
+
+
 @njit
-def _cpu_alignment_kernel(
-    genome,
-    target,
-    max_mismatches
-):
+def _cpu_alignment_kernel(genome, target, max_mismatches):
     """Perform approximate DNA matching using CPU."""
 
     genome_length = len(genome)
@@ -49,7 +49,7 @@ def _gpu_alignment_kernel(
     match_flags,
     mismatch_counts
 ):
-    """Compare one genome position per CUDA thread."""
+    """CUDA alignment using global device memory."""
 
     position = cuda.grid(1)  # type: ignore[reportCallIssue]
 
@@ -62,6 +62,60 @@ def _gpu_alignment_kernel(
         for index in range(target_length):
             if genome[position + index] != target[index]:
                 mismatches += 1
+
+                if mismatches > max_mismatches:
+                    break
+
+        mismatch_counts[position] = mismatches
+
+        if mismatches <= max_mismatches:
+            match_flags[position] = 1
+
+
+@cuda.jit
+def _gpu_alignment_shared_kernel(
+    genome,
+    target,
+    max_mismatches,
+    match_flags,
+    mismatch_counts
+):
+    """CUDA alignment using shared memory for the target."""
+
+    shared_target = cuda.shared.array(
+        shape=MAX_SHARED_TARGET_LENGTH,  # type: ignore[reportArgumentType]
+        dtype=np.uint8,
+    )
+
+    target_length = target.size
+
+    thread_id = cuda.threadIdx.x
+    block_size = cuda.blockDim.x
+
+    # Cooperatively copy target into shared memory.
+    for index in range(
+        thread_id,  # type: ignore[reportArgumentType]
+        target_length,
+        block_size,  # type: ignore[reportArgumentType]
+    ):
+        shared_target[index] = target[index]  # type: ignore[reportOptionalSubscript]
+
+    # Synchronize threads in the block.
+    cuda.syncthreads()  # type: ignore[reportCallIssue]
+
+    position = cuda.grid(1)  # type: ignore[reportCallIssue]
+
+    total_positions = genome.size - target_length + 1
+
+    if position < total_positions:
+        mismatches = 0
+
+        for index in range(target_length):
+            if genome[position + index] != shared_target[index]:  # type: ignore[reportOptionalSubscript]
+                mismatches += 1
+
+                if mismatches > max_mismatches:
+                    break
 
         mismatch_counts[position] = mismatches
 
@@ -85,12 +139,7 @@ def find_approximate_matches_accelerated(
     include_pam=False,
     use_gpu=False
 ):
-    """
-    Find approximate DNA matches using CPU or CUDA.
-
-    CUDA execution requires a compatible NVIDIA GPU.
-    CPU fallback is used when use_gpu is False.
-    """
+    """Find approximate DNA matches using CPU or CUDA."""
 
     if not isinstance(target_sequence, str):
         raise TypeError("Target sequence must be a string.")
@@ -130,6 +179,7 @@ def find_approximate_matches_accelerated(
     matches = []
 
     for record in genome_records:
+
         if not isinstance(record, dict):
             raise TypeError("Each genome record must be a dictionary.")
 
@@ -157,6 +207,7 @@ def find_approximate_matches_accelerated(
         encoded_genome = _encode_sequence(sequence)
 
         if use_gpu:
+
             total_positions = len(sequence) - target_length + 1
 
             device_genome = cuda.to_device(encoded_genome)
@@ -171,17 +222,36 @@ def find_approximate_matches_accelerated(
             )
 
             threads_per_block = 128
+
             blocks_per_grid = (
                 total_positions + threads_per_block - 1
             ) // threads_per_block
 
-            _gpu_alignment_kernel[blocks_per_grid, threads_per_block](  # type: ignore[reportIndexIssue]
-                device_genome,
-                device_target,
-                max_mismatches,
-                match_flags,
-                mismatch_counts
-            )  # type: ignore[reportIndexIssue]
+            if target_length <= MAX_SHARED_TARGET_LENGTH:
+
+                _gpu_alignment_shared_kernel[  # type: ignore[reportIndexIssue]
+                    blocks_per_grid,
+                    threads_per_block
+                ](
+                    device_genome,
+                    device_target,
+                    max_mismatches,
+                    match_flags,
+                    mismatch_counts
+                )
+
+            else:
+
+                _gpu_alignment_kernel[  # type: ignore[reportIndexIssue]
+                    blocks_per_grid,
+                    threads_per_block
+                ](
+                    device_genome,
+                    device_target,
+                    max_mismatches,
+                    match_flags,
+                    mismatch_counts
+                )
 
             flags = match_flags.copy_to_host()
             counts = mismatch_counts.copy_to_host()
@@ -194,6 +264,7 @@ def find_approximate_matches_accelerated(
             ]
 
         else:
+
             positions, distances = _cpu_alignment_kernel(
                 encoded_genome,
                 encoded_target,
@@ -201,6 +272,7 @@ def find_approximate_matches_accelerated(
             )
 
         for position, distance in zip(positions, distances):
+
             candidate = sequence[position:position + target_length]
 
             mismatch_positions = [
@@ -218,6 +290,7 @@ def find_approximate_matches_accelerated(
             }
 
             if include_pam:
+
                 pams = find_adjacent_pams(
                     sequence,
                     position,
